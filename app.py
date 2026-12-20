@@ -8,6 +8,8 @@ import base64  # 背景图片转换代码
 from lunar_python import Solar #内置的日历库（黄历）
 st.set_page_config(page_title="天气助手", layout="wide", page_icon="🌤️") #用于开宽页面整体的布局
 import calendar     #将日历数据化为二维数据
+import re         #由于星座在网站上是英文用于改为中文
+import urllib.parse
 
 
 #定位获取
@@ -279,14 +281,32 @@ XINGZUO_EMOJI = {
     "狮子": "♌", "处女": "♍", "天秤": "♎", "天蝎": "♏",
     "射手": "♐", "摩羯": "♑", "水瓶": "♒", "双鱼": "♓"
 }
-@st.cache_data(ttl=86400)  # 缓存一天，避免频繁请求
+
+def translate_to_zh(text):              #用于星座的翻译
+    if not text:
+        return ""
+    if re.search(r'[\u4e00-\u9fa5]', text):       #已经是中文就不翻译
+        return text
+    encoded = urllib.parse.quote(text)
+    try:               #用 MyMemory 翻译
+        m_url = f"https://api.mymemory.translated.net/get?q={encoded}&langpair=en|zh-CN"
+        m_res = requests.get(m_url, timeout=8)
+        m_res.raise_for_status()
+        translated = m_res.json().get("responseData", {}).get("translatedText", "")
+        if re.search(r'[\u4e00-\u9fa5]', translated):
+            return translated
+    except Exception:
+        pass
+
+@st.cache_data(ttl=86400)          #缓存一天，避免频繁请求
 def fetch_horoscope(sign_en, period="daily"):
     try:
         url = f"https://freehoroscopeapi.com/api/v1/get-horoscope/{period}?sign={sign_en}"
         res = requests.get(url, timeout=10)
         res.raise_for_status()
         data = res.json()
-        return data.get("data", {}).get("horoscope", "")
+        en_text = data.get("data", {}).get("horoscope", "")  #接收英文
+        return translate_to_zh(en_text)                      #再翻译
     except Exception:
         return ""
 
