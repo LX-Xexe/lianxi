@@ -143,42 +143,40 @@ def display_temperature_chart(data_list):     #画曲线图
                 "最高温": high,
                 "最低温": low
             })
-        except Exception as e:  # 如果为"今日实况" 没有斜杠的数据，跳出防止报错
+        except Exception as e:   #如果为"今日实况" 没有斜杠的数据，跳出防止报错
             continue
 
     if chart_data:
         import pandas as pd
         df = pd.DataFrame(chart_data)
         fig = go.Figure()  # 用 Plotly 画图
-        # 最高温红线
+        #最高温红线
         fig.add_trace(go.Scatter(
             x=df["日期"], y=df["最高温"],
-            mode='lines+markers',  # 显示线和圆点
+            mode='lines+markers',  #显示线和圆点
             name='最高温',
             line=dict(color='#FF4B4B', width=3),  # 用红色
             marker=dict(size=8, color='#FF4B4B', line=dict(color='white', width=2))  # 白边圆点
         ))
-        # 最低温蓝线
+        #最低温蓝线
         fig.add_trace(go.Scatter(
             x=df["日期"], y=df["最低温"],
             mode='lines+markers',
             name='最低温',
-            line=dict(color='#4B9BFF', width=3),  # 用蓝色
+            line=dict(color='#4B9BFF', width=3),  #用蓝色
             marker=dict(size=8, color='#4B9BFF', line=dict(color='white', width=2))
         ))
-
         fig.update_layout(
-            paper_bgcolor='rgba(0,0,0,0)',  # 外部背景透明
-            plot_bgcolor='rgba(0,0,0,0)',  # 内部背景透明
+            paper_bgcolor='rgba(0,0,0,0)',  #外部背景透明
+            plot_bgcolor='rgba(0,0,0,0)',  #内部背景透明
             font=dict(color="#FFFFFF", weight="bold"),  # 全局文字数字设为白色并且加粗
-            margin=dict(l=20, r=20, t=20, b=20),  # 边距变小
+            margin=dict(l=20, r=20, t=20, b=20),  #边距变小
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, bgcolor="rgba(0,0,0,0)",
-                        font=dict(color="white"),  # 将‘最高温‘’最低温’置顶并且设为白色
+                        font=dict(color="white"),  #将‘最高温‘’最低温’置顶并且设为白色
 
                         ))
-        fig.update_xaxes(tickfont=dict(color="white", size=12))  # X/Y 轴数字和日期加粗改白
+        fig.update_xaxes(tickfont=dict(color="white", size=12))  #X/Y 轴数字和日期加粗改白
         fig.update_yaxes(tickfont=dict(color="white", size=12))
-
         fig.update_xaxes(
             tickangle=-45,    #X轴标签倾斜 45 度
             type='category',  #防止月变年
@@ -300,14 +298,18 @@ def translate_to_zh(text):              #用于星座的翻译
 
 @st.cache_data(ttl=86400)          #缓存一天，避免频繁请求
 def fetch_horoscope(sign_en, period="daily"):
+    if period not in ("daily", "weekly", "monthly"):
+        period = "daily"
+    url = f"https://freehoroscopeapi.com/api/v1/get-horoscope/{period}"
+    params = {"sign": sign_en}
+    headers = {"User-Agent": "Mozilla/5.0"}
     try:
-        url = f"https://freehoroscopeapi.com/api/v1/get-horoscope/{period}?sign={sign_en}"
-        res = requests.get(url, timeout=10)
+        res = requests.get(url, params=params, headers=headers, timeout=10)
         res.raise_for_status()
         data = res.json()
-        en_text = data.get("data", {}).get("horoscope", "")  #接收英文
-        return translate_to_zh(en_text)                      #再翻译
-    except Exception:
+        return data.get("data", {}).get("horoscope", "") #接收英文再翻译
+    except Exception as e:
+        print(f"Horoscope API error: {e}")
         return ""
 
 def render_constellation_card(sign_cn, period_cn="今日"):
